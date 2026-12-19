@@ -18,10 +18,16 @@ const getCookieOptions = (rememberMe = false) => {
   };
 };
 
-const signToken = (userId, rememberMe = false) =>
-  jwt.sign({ id: userId }, process.env.JWT_SECRET, {
+const signToken = (userId, rememberMe = false) => {
+  if (!process.env.JWT_SECRET) {
+    const err = new Error('Server configuration error: JWT_SECRET is not set.');
+    err.statusCode = 500;
+    throw err;
+  }
+  return jwt.sign({ id: userId }, process.env.JWT_SECRET, {
     expiresIn: rememberMe ? '30d' : '1d',
   });
+};
 
 const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
@@ -58,6 +64,13 @@ const register = async (req, res, next) => {
       return res.status(400).json({
         success: false,
         message: 'Passwords do not match.',
+      });
+    }
+
+    if (!process.env.JWT_SECRET) {
+      return res.status(500).json({
+        success: false,
+        message: 'Server configuration error: JWT_SECRET is not set.',
       });
     }
 
